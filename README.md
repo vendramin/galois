@@ -15,7 +15,7 @@ dyslexic-friendly version.
 ## Compiling 
 
 - **`make`** — builds notes.pdf and dyslexic.pdf
-- **`make notes`** — just buid the original file
+- **`make notes`** — just build the original file
 - **`make dyslexic`** — just build the dyslexic version
 - **`make clean`** — remove aux/log/idx files, keep the PDFs
 
