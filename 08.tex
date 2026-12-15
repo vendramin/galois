@@ -469,7 +469,7 @@ $E/K$ be an algebraic extension. The following statements are equivalent:
 %$p^m$ divides $\deg f$. In conclusion, $f=g(X^p)$ 
 %for some $g\not\in K[X^p]$. 
     We now proceed by induction on the degree of $x$. The result
-    is true for all elements of degree one. So assume the result holds for the element of degree $\leq n$ 
+    is true for all elements of degree one. So assume the result holds for elements of degree $\leq n$ 
     for some $n\geq1$. 
     If $x\in E$ is such that $\deg f(x,K)=n+1$, then, since $f(x,K)=g(X^p)$, the element 
     $x^p$ has degree $\leq n$. By the inductive hypothesis, $x^{p^{m+1}}=(x^p)^{p^m}\in K$.  
@@ -479,7 +479,6 @@ If $x=0$, then $f(x,K)=X$, so statement 3) holds
 with $m=0$ and $a=0$.
 Assume now that $x\ne0$, and let $m$ be the least non-negative
 integer such that $x^{p^m}\in K$. Then
-    Then
     $x$ is a root of $X^{p^m}-x^{p^m}\in K[X]$. Since 
     $X^{p^m}-x^{p^m}=(X-x)^{p^m}$, it follows that 
     \[
@@ -520,7 +519,7 @@ Some consequences:
 
 \begin{exercise}
     Let $K$ be a field of characteristic $p>0$ and 
-    $E/K$ be finite and purely inseparable. Then $[E:K]=p^s$ for some prime number $p$ and some integer $s$.
+    $E/K$ be finite and purely inseparable. Then $[E:K]=p^s$ for some integer $s$.
     Moreover, for any $x \in E$, we have that $x^{[E:K]}\in K$. 
 \end{exercise}
 
