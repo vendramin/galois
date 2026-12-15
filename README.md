@@ -12,6 +12,20 @@ at Vrije Universiteit Brussel.
 [Here](https://github.com/vendramin/galois/blob/main/dyslexic.pdf) is a
 dyslexic-friendly version.
 
+## Citing
+
+If you want to cite these notes, you may use the following entry:
+```
+@misc{vendraminGalois,
+    author       = {Vendramin, Leandro},
+    title        = {{G}alois theory},
+    note         = {Lecture notes, Vrije Universiteit Brussel},
+    year         = {2026},
+    howpublished = {\url{https://github.com/vendramin/galois}},
+    doi          = {10.5281/zenodo.8297595},
+}
+```
+
 ## Compiling 
 
 - **`make`** — builds notes.pdf and dyslexic.pdf
