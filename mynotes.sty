@@ -25,6 +25,10 @@
 % the first page, where it stays empty. Meant for long documents.
 \newif\ifmynotes@noemail
 \DeclareOption{noemail}{\mynotes@noemailtrue}
+% Option [nodate]: leave out "Compiled on ...". The licence, if any,
+% stays.
+\newif\ifmynotes@nodate
+\DeclareOption{nodate}{\mynotes@nodatetrue}
 \ProcessOptions\relax
 
 % This is to put the bubble with the lectures on the left of the page
@@ -56,6 +60,7 @@
 \RequirePackage{marginnote}
 \RequirePackage{xparse}
 \RequirePackage{enumitem}
+\RequirePackage{multicol}
 
 % ------------------------------------------------------------
 % Palette (from trying.sty)
@@ -285,7 +290,8 @@
 
 
 
-% To add nice titles in the TOC
+% To add nice titles in the TOC (kept for old files; \part no longer
+% needs it)
 \newcommand{\TOC}[1]{
   \addtocontents{toc}{\bigskip}
   \addtocontents{toc}{\textcolor{mnTeal}{\hspace{-0.6cm}\textbf{#1}}}
@@ -321,18 +327,94 @@
 %\makeatother
 
 % ------------------------------------------------------------
-% Parts:  \part{Title}  ->  "Part <n>. Title" centred in the
-% header of its own page; TOC entry via \TOC.
+% Parts:  \part{Title} starts a new page with a tinted box (like the
+% abstract): a small teal "Part <n>" above the title in large bold.
+% It also adds a "Part <n>  Title" line to the table of contents
+% (see "Table of contents" below).
 % ------------------------------------------------------------
 \renewcommand{\thepart}{\arabic{part}}
 \makeatletter
 \renewcommand{\part}[1]{%
   \clearpage
   \refstepcounter{part}%
+  \global\mynotes@partsusedtrue
   \protected@xdef\mynotes@part{Part \thepart. \unexpanded{#1}}%
-  \expandafter\TOC\expandafter{\mynotes@part}%
-  \thispagestyle{mypartpage}\markboth{}{}%
-  \ignorespaces}
+  \addcontentsline{toc}{part}{\protect\tocpart{\partname}{\thepart}{#1}}%
+  \markboth{}{}%
+  \begin{tcolorbox}[sharp corners,boxrule=0pt,frame hidden,
+      colback=mnTint,boxsep=0pt,halign=center,
+      left=12pt,right=12pt,top=14pt,bottom=16pt,
+      before skip=0pt,after skip=0pt]
+    {\normalfont\mynotes@face\fontsize{10}{12}\selectfont
+     \color{mnTeal}\MakeUppercase{\partname}~\thepart\par}%
+    \vskip 6pt
+    {\normalfont\LARGE\bfseries\color{mnInk}#1\par}%
+  \end{tcolorbox}%
+  \par\nobreak
+  \vskip 1.6\linespacing\@plus .4\linespacing
+  \@afterindentfalse\@afterheading}
+
+% ------------------------------------------------------------
+% Table of contents
+%  * Parts: "Part 1  Title" in bold teal, with space above.
+%  * Sections inside a part are indented by \mynotes@tocindent.
+%  * Everything outside a part (an introduction before Part 1, the
+%    references and the index after the last part) starts at the
+%    left margin. The references and the index get space above
+%    them automatically, so they no longer look like part of the
+%    last part.
+%  * Without \part, sections simply start at the left margin.
+% Section numbers sit in a column whose width is measured over the
+% whole document (compile twice), so all titles line up.
+% ------------------------------------------------------------
+\newif\ifmynotes@partsused
+\newif\ifmynotes@inpart
+\newdimen\mynotes@partlabelwidth   % room for "Part 1" before the part title
+\mynotes@partlabelwidth=3.8em
+\newdimen\mynotes@tocindent         % indentation of sections inside a part
+\mynotes@tocindent=1.5em
+\renewcommand\contentsnamefont{\bfseries\color{mnTeal}}
+% Label column of a TOC line: a box of the measured width.
+\def\indentlabel#1{\hb@xt@\@tempdima{#1\hfil}}
+\renewcommand{\tocsection}[3]{%
+  \@ifempty{#2}{#3}{\indentlabel{\ignorespaces#1 #2.\quad}#3}}
+\let\tocsubsection\tocsection
+\let\tocsubsubsection\tocsection
+\renewcommand{\tocpart}[3]{\indentlabel{\color{mnTeal}#1 #2}{\color{mnTeal}#3}}
+% Entries stay clickable, but are drawn in the text colour (not as
+% blue links); parts in teal.
+\let\mynotes@tableofcontents\tableofcontents
+\renewcommand{\tableofcontents}{%
+  \begingroup\hypersetup{linkcolor=mnInk}\mynotes@tableofcontents\endgroup}
+\def\l@part{\mynotes@inparttrue
+  \@tocline{-1}{14pt plus 2pt}{0pt}{\mynotes@partlabelwidth}%
+    {\bfseries\color{mnTeal}}}
+\def\l@section{%
+  \ifmynotes@inpart
+    \expandafter\@firstoftwo
+  \else
+    \expandafter\@secondoftwo
+  \fi
+  {\@tocline{1}{1pt}{\mynotes@tocindent}{}{}}%
+  {\@tocline{1}{1pt}{0pt}{}{}}}
+\def\l@subsection{%
+  \ifmynotes@inpart
+    \expandafter\@firstoftwo
+  \else
+    \expandafter\@secondoftwo
+  \fi
+  {\@tocline{2}{0pt}{\dimexpr\mynotes@tocindent+2.5em}{}{}}%
+  {\@tocline{2}{0pt}{2.5em}{}{}}}
+% Written into the .toc file before the references and the index.
+\def\mynotes@tocbackmatter{\mynotes@inpartfalse\par\addvspace{14pt plus 2pt}}
+\newif\ifmynotes@backmatter
+\newcommand*\mynotes@startbackmatter{%
+  \ifmynotes@partsused\ifmynotes@backmatter\else
+    \global\mynotes@backmattertrue
+    \addtocontents{toc}{\protect\mynotes@tocbackmatter}%
+  \fi\fi}
+\AtBeginEnvironment{thebibliography}{\mynotes@startbackmatter}
+\AtBeginEnvironment{theindex}{\mynotes@startbackmatter}
 \makeatother
 
 % column vector
@@ -438,14 +520,44 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
 % Lectures
 % ------------------------------------------------------------
 \makeatletter
+% The list is one narrow column, centred under its heading:
+% "Lecture 1 .... 4", with light dot leaders. For several columns use
+%   \renewcommand{\lecturecolumns}{3}
+% and to change the width of the single column
+%   \setlength{\lecturelistwidth}{.5\textwidth}
+\newcommand{\lecturecolumns}{1}
+\newlength{\lecturelistwidth}
+\setlength{\lecturelistwidth}{.4\textwidth}
+\newcommand\mynotes@l@lecture[2]{%
+  \par\noindent
+  \ifnum\lecturecolumns>\@ne
+    \hb@xt@\columnwidth{\mynotes@lectureline{#1}{#2}}%
+  \else
+    \hb@xt@\linewidth{\hfil
+      \hb@xt@\lecturelistwidth{\mynotes@lectureline{#1}{#2}}\hfil}%
+  \fi\par}
+\newcommand\mynotes@lectureline[2]{#1\nobreak
+  \leaders\hb@xt@.75em{\hss\textcolor{mnRule}{.}\hss}\hfill
+  \nobreak\hbox{#2}}
 \newcommand{\listoflectures}{%
   \par\addvspace{3.5ex \@plus 1ex \@minus .2ex}%
   {\centering\normalfont\bfseries\color{mnTeal}List of lectures\par}%
   \nobreak\vspace{2.3ex \@plus .2ex}%
   \@afterindentfalse\@afterheading
   \begingroup
+    \hypersetup{linkcolor=mnInk}%
+    \let\l@section\mynotes@l@lecture
     \makeatletter
-    \IfFileExists{\jobname.lec}{\@input{\jobname.lec}}{}%
+    \IfFileExists{\jobname.lec}{%
+      \ifnum\lecturecolumns>\@ne
+        \setlength{\columnsep}{2.5em}%
+        \begin{multicols}{\lecturecolumns}
+          \raggedcolumns
+          \@input{\jobname.lec}%
+        \end{multicols}%
+      \else
+        \@input{\jobname.lec}%
+      \fi}{}%
     \if@filesw
       \expandafter\newwrite\csname tf@lec\endcsname
       \immediate\openout\csname tf@lec\endcsname\jobname.lec\relax
@@ -491,9 +603,17 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
 \let\mynotes@license\@empty
 \newcommand{\license}[1]{\gdef\mynotes@license{#1}}
 \newcommand*\mynotes@stamp{%
-  Compiled on \today\ at \currenttime
-  \ifx\mynotes@license\@empty\else
-    \quad\textperiodcentered\quad Licensed under \mynotes@license
+  \ifmynotes@nodate\else
+    Compiled on \today\ at \currenttime
+    \ifx\mynotes@license\@empty\else\quad\textperiodcentered\quad\fi
+  \fi
+  \ifx\mynotes@license\@empty\else Licensed under \mynotes@license\fi}
+% True if the stamp line has something to show.
+\newcommand\mynotes@ifstamp[1]{%
+  \ifmynotes@nodate
+    \ifx\mynotes@license\@empty\else#1\fi
+  \else
+    #1%
   \fi}
 
 \def\@setauthors{%
@@ -515,7 +635,7 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
   \fi
   \par\vskip 3\p@
   \ifmynotes@datebelow\else
-    {\footnotesize\color{mnMuted}\mynotes@stamp\par}%
+    \mynotes@ifstamp{{\footnotesize\color{mnMuted}\mynotes@stamp\par}}%
   \fi
   \endtrivlist
   \endgroup
@@ -546,7 +666,7 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
   \fi
   \ifmynotes@datebelow
     \vskip 6\p@
-    {\centering\footnotesize\color{mnMuted}\mynotes@stamp\par}%
+    \mynotes@ifstamp{{\centering\footnotesize\color{mnMuted}\mynotes@stamp\par}}%
   \fi}
 
 %% Keep the mixed-case short title for the footer (amsproc upper-cases
@@ -604,9 +724,8 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
 \else
   \fancypagestyle{firstpage}{}
 \fi
-\fancypagestyle{mypartpage}{%
-  \fancyhead[C]{\mynotes@small\bfseries\color{mnTeal}%
-    \mynotes@fit{.42\headwidth}{\mynotes@part}}}
+% Kept for old files that use \thispagestyle{mypartpage}.
+\fancypagestyle{mypartpage}{}
 \makeatother
 
 \endinput
