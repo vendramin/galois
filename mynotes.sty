@@ -3,15 +3,29 @@
 %   \documentclass[12pt]{amsproc}
 %   \usepackage{mynotes}
 %   \renewcommand{\course}{Ring and module theory}
-%   \title{\course}
+%   \title{\course}                 % \title[Short title]{\course}
 %   \author{...}
+%   \address{...}                   % optional, after the author name
+%   \email{...}                     % optional, bottom left of every page
+%   \license{...}                   % optional, shown under the author
 %   ...
 %   \begin{document}
 %   ...
 %   \end{document}
 % ============================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{mynotes}[2026/08/30 v1.0 Personal lecture notes style]
+\ProvidesPackage{mynotes2}[2026/12/19 v1.1 Personal lecture notes style]
+
+% Option [datebelow]: put "Compiled on ... · Licensed under ..." below
+% the abstract instead of under the author line.
+\newif\ifmynotes@datebelow
+\DeclareOption{datebelow}{\mynotes@datebelowtrue}
+% Option [noemail]: no "Comments and corrections: <email>" in the
+% footer; the bottom left shows the (short) title instead, except on
+% the first page, where it stays empty. Meant for long documents.
+\newif\ifmynotes@noemail
+\DeclareOption{noemail}{\mynotes@noemailtrue}
+\ProcessOptions\relax
 
 % This is to put the bubble with the lectures on the left of the page
 \reversemarginpar
@@ -36,12 +50,50 @@
 \RequirePackage{textcomp}
 \RequirePackage{colortbl}
 \RequirePackage[most]{tcolorbox}
-\RequirePackage[margin=1in,footskip=.25in]{geometry}
+\RequirePackage[margin=1in,footskip=.46in]{geometry}
 \RequirePackage{fancyhdr}
 \RequirePackage[english.nosectiondot]{babel}
 \RequirePackage{marginnote}
 \RequirePackage{xparse}
 \RequirePackage{enumitem}
+
+% ------------------------------------------------------------
+% Palette (from trying.sty)
+% ------------------------------------------------------------
+\definecolor{mnInk}{HTML}{182D40}
+\definecolor{mnTeal}{HTML}{006964}
+\definecolor{mnBlue}{HTML}{165C94}
+\definecolor{mnMuted}{HTML}{425567}
+\definecolor{mnRule}{HTML}{AAC7C7}
+\definecolor{mnTint}{HTML}{EAF4F2}
+\AtBeginDocument{\color{mnInk}}
+
+\makeatletter
+% Display face for header, footer and bubbles: IBM Plex Sans if
+% installed, otherwise the default sans serif. Never used for body or math.
+\IfFileExists{T1IBMPlexSans-TLF.fd}{%
+  \newcommand*\mynotes@face{\fontencoding{T1}\fontfamily{IBMPlexSans-TLF}\selectfont}%
+}{%
+  \newcommand*\mynotes@face{\sffamily}%
+}
+\newcommand*\mynotes@small{\normalfont\mynotes@face\fontsize{9pt}{11pt}\selectfont}
+\makeatother
+
+% ------------------------------------------------------------
+% amsaddr's [foot] option always emits an address footnote, even
+% when there is no \address; the empty footnote pushes \thanks
+% down a line. Emit it only when at least one \address was given.
+% ------------------------------------------------------------
+\RequirePackage{etoolbox}
+\makeatletter
+\patchcmd{\@maketitle}
+  {\if@footaddr\@footnotetext{\@setfoot@addresses}\fi}
+  {\if@footaddr
+     \def\@tempa{\in@\address}\expandafter\@tempa\expandafter{\addresses}%
+     \ifin@\@footnotetext{\@setfoot@addresses}\fi
+   \fi}
+  {}{\PackageWarning{mynotes}{Could not patch \string\@maketitle}}
+\makeatother
 
 % ------------------------------------------------------------
 % Project bubble
@@ -52,7 +104,7 @@
 \makeatletter
 \newcommand{\projectbubble}{\tikz[baseline=(char.base)]{\node(char)[rounded corners=7pt,
  draw=gray!50!white,line width=.7pt,fill=gray!5!white,inner xsep=7pt,inner ysep=3.5pt,
- font=\normalfont\sffamily\footnotesize\color{green!30!black}]{Project};}}
+ font=\mynotes@small\color{mnTeal}]{Project};}}
 \NewDocumentCommand{\project}{O{0pt}}{%
   \begingroup
   \normalmarginpar \@twosidefalse
@@ -67,9 +119,9 @@
 \hypersetup{
   final,
   colorlinks,
-  linkcolor=-red!55!green!50,
-  citecolor=blue!50!red,
-  urlcolor=green!30!black
+  linkcolor=mnBlue,   % references to theorems, sections, ...
+  citecolor=mnTeal,   % citations
+  urlcolor=mnTeal     % web and email links
 }
 
 \swapnumbers
@@ -236,7 +288,7 @@
 % To add nice titles in the TOC
 \newcommand{\TOC}[1]{
   \addtocontents{toc}{\bigskip}
-  \addtocontents{toc}{\textcolor{red!70!black}{\hspace{-0.6cm}\textbf{#1}}}
+  \addtocontents{toc}{\textcolor{mnTeal}{\hspace{-0.6cm}\textbf{#1}}}
 }
 
 % ------------------------------------------------------------
@@ -274,12 +326,6 @@
 % ------------------------------------------------------------
 \renewcommand{\thepart}{\arabic{part}}
 \makeatletter
-\fancypagestyle{mypartpage}{%
-  \fancyhf{}%
-  \fancyhead[C]{\textbf{\textcolor{red!70!black}{\mynotes@part}}}%
-  \fancyfoot[R]{\thepage}%
-  \renewcommand{\headrulewidth}{0pt}%
-}
 \renewcommand{\part}[1]{%
   \clearpage
   \refstepcounter{part}%
@@ -379,13 +425,13 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
 \makeatletter
 \renewcommand\section{\@startsection{section}{1}%
   \z@{.7\linespacing\@plus\linespacing}{.5\linespacing}%
-  {\color{green!30!black}\normalfont\bfseries\centering}}
+  {\color{mnTeal}\normalfont\bfseries\centering}}
 \renewcommand\subsection{\@startsection{subsection}{2}%
   \normalparindent{.5\linespacing\@plus.7\linespacing}{-.5em}%
-  {\color{-red!55!green!50}\normalfont\bfseries}}
+  {\color{mnTeal}\normalfont\bfseries}}
 \renewcommand\subsubsection{\@startsection{subsubsection}{3}%
   \normalparindent\z@{-.5em}%
-  {\color{green!50!blue}\normalfont\itshape}}
+  {\color{mnBlue}\normalfont\itshape}}
 \makeatother
 
 % ------------------------------------------------------------
@@ -394,7 +440,7 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
 \makeatletter
 \newcommand{\listoflectures}{%
   \par\addvspace{3.5ex \@plus 1ex \@minus .2ex}%
-  {\centering\normalfont\bfseries List of lectures\par}%
+  {\centering\normalfont\bfseries\color{mnTeal}List of lectures\par}%
   \nobreak\vspace{2.3ex \@plus .2ex}%
   \@afterindentfalse\@afterheading
   \begingroup
@@ -414,60 +460,153 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
   \ignorespaces}
 \newcommand{\lecturebubble}[1]{\tikz[baseline={([yshift=.9cm]char.base)}]{\node(char)[rounded corners=7pt,
  draw=gray!15!white,line width=.7pt,fill=gray!5!white,inner xsep=7pt,inner ysep=3.5pt,
- font=\sffamily\footnotesize\color{green!30!black}]{Lecture~#1};}}
+ font=\mynotes@small\color{mnTeal}]{Lecture~#1};}}
 \newcommand{\graybubble}[1]{\tikz[baseline=(char.base)]{\node(char)[rounded corners=7pt,
  draw=gray!15!white,line width=.7pt,fill=gray!5!white,inner xsep=7pt,inner ysep=3.5pt,
- font=\sffamily\footnotesize\color{blue!50!red}]{#1};}}
+ font=\mynotes@small\color{mnBlue}]{#1};}}
 
 \makeatother
 
 %% ------------------------------------------------------------
-%% Page style: running header/footer
+%% Title block: author line, then a small line with the email
+%% and the compilation time.
 %% ------------------------------------------------------------
 \makeatletter
-\newcommand{\mynotes@sectionmark}[2]{% #1 = number (may be empty), #2 = title
+\let\mynotes@email\@empty
+\renewcommand{\email}[2][]{%
+  \ifx\mynotes@email\@empty
+    \gdef\mynotes@email{\href{mailto:#2}{#2}}%
+  \else
+    \g@addto@macro\mynotes@email{, \href{mailto:#2}{#2}}%
+  \fi}
+% \address{...}: shown after the author name, separated by a dot
+% (instead of amsaddr's footnote).
+\let\mynotes@address\@empty
+\renewcommand{\address}[2][]{%
+  \ifx\mynotes@address\@empty
+    \gdef\mynotes@address{#2}%
+  \else
+    \g@addto@macro\mynotes@address{, #2}%
+  \fi}
+\let\mynotes@license\@empty
+\newcommand{\license}[1]{\gdef\mynotes@license{#1}}
+\newcommand*\mynotes@stamp{%
+  Compiled on \today\ at \currenttime
+  \ifx\mynotes@license\@empty\else
+    \quad\textperiodcentered\quad Licensed under \mynotes@license
+  \fi}
+
+\def\@setauthors{%
   \begingroup
-    \protected@xdef\mynotes@mark{%
-      \@ifempty{#1}{}{\noexpand\sectionname\space#1.\space#2}}%
-  \endgroup
-  \expandafter\mynotes@markboth\expandafter{\mynotes@mark}%
-}
-\newcommand{\mynotes@markboth}[1]{\markboth{#1}{#1}}
-% \maketitle sets a mark of its own (short title / authors); clear it so
-% that the front matter carries no running head at all.
-\let\mynotes@maketitle\maketitle
-\renewcommand{\maketitle}{\mynotes@maketitle\markboth{}{}}
-\let\mynotes@tocwrite\@tocwrite
-\def\@tocwrite#1#2{%
-  \def\mynotes@a{#1}\def\mynotes@b{section}%
-  \ifx\mynotes@a\mynotes@b
-    \expandafter\mynotes@sectionmark\expandafter{\@secnumber}{#2}%
+  \def\thanks{\protect\thanks@warning}%
+  \trivlist
+  \centering \fontsize{11}{13\p@}\selectfont\@topsep13\p@\relax
+  \item\relax
+  \author@andify\authors
+  \def\\{\protect\linebreak}%
+  \authors
+  \ifx\mynotes@address\@empty\else
+    \quad\textperiodcentered\quad\mynotes@address
   \fi
-  \mynotes@tocwrite{#1}{#2}}
-\makeatother
- 
+  \ifx\@empty\contribs
+  \else
+    ,\penalty-3 \space \@setcontribs
+    \@closetoccontribs
+  \fi
+  \par\vskip 3\p@
+  \ifmynotes@datebelow\else
+    {\footnotesize\color{mnMuted}\mynotes@stamp\par}%
+  \fi
+  \endtrivlist
+  \endgroup
+}
+
+%% ------------------------------------------------------------
+%% Abstract: tinted box (from trying.sty). It can still precede
+%% \maketitle.
+%% ------------------------------------------------------------
+\renewenvironment{abstract}{%
+  \global\setbox\abstractbox=\vtop\bgroup
+    \begin{tcolorbox}[sharp corners,boxrule=0pt,frame hidden,
+      colback=mnTint,coltext=mnInk,boxsep=0pt,
+      left=9pt,right=9pt,top=9pt,bottom=9pt,before skip=0pt,after skip=0pt,
+      fontupper=\normalfont\Small,before upper={\parindent\normalparindent}]%
+      \noindent\textbf{\abstractname.}\enspace\ignorespaces
+}{%
+    \end{tcolorbox}\egroup
+    \ifx\@setabstract\relax\@setabstracta\fi}
+
+%% More space between the title block and the abstract box.
+\def\@setabstracta{%
+  \ifvoid\abstractbox
+  \else
+    \vskip 14\p@
+    \box\abstractbox
+    \prevdepth\z@ % because \abstractbox is a vtop
+  \fi
+  \ifmynotes@datebelow
+    \vskip 6\p@
+    {\centering\footnotesize\color{mnMuted}\mynotes@stamp\par}%
+  \fi}
+
+%% Keep the mixed-case short title for the footer (amsproc upper-cases
+%% it), and clear the marks left by \maketitle.
+\newcommand*\mynotes@title{\course}
+\let\mynotes@maketitle\maketitle
+\renewcommand{\maketitle}{%
+  \let\mynotes@title\shorttitle
+  \mynotes@maketitle\markboth{}{}}
+
+%% ------------------------------------------------------------
+%% Page style (frame from trying.sty):
+%%   header: empty, no rule; footer: thin rule
+%%   bottom left: "Comments and corrections: <email>"
+%%                (with [noemail]: the title, empty on the first page)
+%%   bottom right: page / total
+%% ------------------------------------------------------------
+\newsavebox{\mynotes@box}
+\newcommand*\mynotes@break[1][]{\unskip\space\ignorespaces}
+\newcommand*\mynotes@fit[2]{%
+  \begingroup
+    \let\\\mynotes@break\let\newline\space\let\thanks\@gobble
+    \sbox\mynotes@box{#2}%
+    \ifdim\wd\mynotes@box>#1\relax
+      \resizebox{#1}{!}{\usebox\mynotes@box}%
+    \else\usebox\mynotes@box\fi
+  \endgroup}
+\setlength{\headheight}{16pt}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\nouppercase{\rightmark}}
-\fancyfoot[R]{\thepage}
+\newcommand*\mynotes@emailfoot{\mynotes@small\color{mnMuted}%
+  \ifx\mynotes@email\@empty\else
+    \mynotes@fit{.82\headwidth}{Comments and corrections: \mynotes@email}%
+  \fi}
+\newcommand*\mynotes@titlefoot{\mynotes@small\color{mnMuted}%
+  \mynotes@fit{.82\headwidth}{\mynotes@title}}
+\ifmynotes@noemail
+  \fancyfoot[L]{\mynotes@titlefoot}
+\else
+  \fancyfoot[L]{\mynotes@emailfoot}
+\fi
+\fancyfoot[R]{\mynotes@small\bfseries\color{mnTeal}\thepage
+  \ifdefined\PreviousTotalPages
+    \ifnum\PreviousTotalPages>0\relax\enspace/\enspace\PreviousTotalPages\fi
+  \fi}
 \renewcommand{\headrulewidth}{0pt}
-\setlength{\headheight}{14pt}
- 
-% LaTeX internals (\maketitle, \theindex, ...) switch to the "plain"
-% page style on their first page.  Make it identical, so that every
-% page of the document looks the same: nothing on top, page number
-% alone in the lower right corner.
-\fancypagestyle{plain}{%
-  \fancyhf{}
-  \fancyfoot[R]{\thepage}
-  \renewcommand{\headrulewidth}{0pt}
-}
-% amsproc's \maketitle uses its own "firstpage" style (page number
-% centred, series logo on top).  Same treatment.
-\fancypagestyle{firstpage}{%
-  \fancyhf{}
-  \fancyfoot[R]{\thepage}
-  \renewcommand{\headrulewidth}{0pt}
-}
+\renewcommand{\footrulewidth}{.7pt}
+\renewcommand{\headrule}{{\color{mnRule}\hrule height\headrulewidth width\headwidth}}
+\renewcommand{\footrule}{{\color{mnRule}\hrule height\footrulewidth width\headwidth}}
+% LaTeX internals (\maketitle, \theindex, ...) use "plain" and amsproc's
+% \maketitle uses "firstpage": make both identical to "fancy".
+\fancypagestyle{plain}{}
+\ifmynotes@noemail
+  \fancypagestyle{firstpage}{\fancyfoot[L]{}}
+\else
+  \fancypagestyle{firstpage}{}
+\fi
+\fancypagestyle{mypartpage}{%
+  \fancyhead[C]{\mynotes@small\bfseries\color{mnTeal}%
+    \mynotes@fit{.42\headwidth}{\mynotes@part}}}
+\makeatother
 
 \endinput
