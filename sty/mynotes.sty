@@ -7,19 +7,23 @@
 %   \author{...}
 %   \address{...}                   % optional, after the author name
 %   \email{...}                     % optional, bottom left of every page
-%   \license{...}                   % optional, shown under the author
+%   \license{...}                   % optional, top right of every page
 %   ...
 %   \begin{document}
 %   ...
 %   \end{document}
+%
+% Every page: "Compiled on ..." top left, "Licensed under ..." top
+% right, a thin rule under them; "Comments and corrections: <email>"
+% bottom left and "page / total" bottom right, above a thin rule.
+%
+% Options:
+%   nodate     no "Compiled on ..."
+%   noemail    no email in the footer; the (short) title instead
 % ============================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{mynotes}[2026/12/19 v1.1 Personal lecture notes style]
+\ProvidesPackage{mynotes}[2026/12/20 v1.2 Personal lecture notes style]
 
-% Option [datebelow]: put "Compiled on ... · Licensed under ..." below
-% the abstract instead of under the author line.
-\newif\ifmynotes@datebelow
-\DeclareOption{datebelow}{\mynotes@datebelowtrue}
 % Option [noemail]: no "Comments and corrections: <email>" in the
 % footer; the bottom left shows the (short) title instead, except on
 % the first page, where it stays empty. Meant for long documents.
@@ -29,11 +33,9 @@
 % stays.
 \newif\ifmynotes@nodate
 \DeclareOption{nodate}{\mynotes@nodatetrue}
-% Option [stamptop]: "Compiled on ..." goes in the top left corner and
-% "Licensed under ..." in the top right corner of every page, above a
-% thin rule, instead of the line under the author.
-\newif\ifmynotes@stamptop
-\DeclareOption{stamptop}{\mynotes@stamptoptrue}
+% [stamptop] is now the default layout; accepted and ignored so that
+% files which still ask for it compile.
+\DeclareOption{stamptop}{}
 \ProcessOptions\relax
 
 % This is to put the bubble with the lectures on the left of the page
@@ -607,19 +609,6 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
   \fi}
 \let\mynotes@license\@empty
 \newcommand{\license}[1]{\gdef\mynotes@license{#1}}
-\newcommand*\mynotes@stamp{%
-  \ifmynotes@nodate\else
-    Compiled on \today\ at \currenttime
-    \ifx\mynotes@license\@empty\else\quad\textperiodcentered\quad\fi
-  \fi
-  \ifx\mynotes@license\@empty\else Licensed under \mynotes@license\fi}
-% True if the stamp line has something to show.
-\newcommand\mynotes@ifstamp[1]{%
-  \ifmynotes@nodate
-    \ifx\mynotes@license\@empty\else#1\fi
-  \else
-    #1%
-  \fi}
 
 \def\@setauthors{%
   \begingroup
@@ -638,11 +627,7 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
     ,\penalty-3 \space \@setcontribs
     \@closetoccontribs
   \fi
-  \par\vskip 3\p@
-  \ifmynotes@datebelow\else\ifmynotes@stamptop\else
-    \mynotes@ifstamp{{\footnotesize\color{mnMuted}\mynotes@stamp\par}}%
-  \fi
-  \fi
+  \par
   \endtrivlist
   \endgroup
 }
@@ -669,11 +654,7 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
     \vskip 14\p@
     \box\abstractbox
     \prevdepth\z@ % because \abstractbox is a vtop
-  \fi
-  \ifmynotes@stamptop\else\ifmynotes@datebelow
-    \vskip 6\p@
-    \mynotes@ifstamp{{\centering\footnotesize\color{mnMuted}\mynotes@stamp\par}}%
-  \fi\fi}
+  \fi}
 
 %% Keep the mixed-case short title for the footer (amsproc upper-cases
 %% it), and clear the marks left by \maketitle.
@@ -685,8 +666,8 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
 
 %% ------------------------------------------------------------
 %% Page style (frame from trying.sty):
-%%   header: empty, no rule (with [stamptop]: date left, licence
-%%           right, thin rule); footer: thin rule
+%%   top left: "Compiled on ..."   top right: "Licensed under ..."
+%%   thin rules under the header and above the footer
 %%   bottom left: "Comments and corrections: <email>"
 %%                (with [noemail]: the title, empty on the first page)
 %%   bottom right: page / total
@@ -726,17 +707,14 @@ colframe=yellow!45!black]\begin{bxca}}{\end{bxca}\end{tcolorbox}}
 % LaTeX internals (\maketitle, \theindex, ...) use "plain" and amsproc's
 % \maketitle uses "firstpage": make both identical to "fancy".
 \fancypagestyle{plain}{}
-% With [stamptop]: "Compiled on ..." top left and "Licensed under ..."
-% top right on every page, above the same thin rule as in the footer.
-% The tests sit inside the header, so \license may come after
-% \usepackage.
-\ifmynotes@stamptop
-  \fancyhead[L]{\mynotes@small\color{mnMuted}%
-    \ifmynotes@nodate\else Compiled on \today\ at \currenttime\fi}
-  \fancyhead[R]{\mynotes@small\color{mnMuted}%
-    \ifx\mynotes@license\@empty\else Licensed under \mynotes@license\fi}
-  \renewcommand{\headrulewidth}{.7pt}
-\fi
+% "Compiled on ..." top left and "Licensed under ..." top right on
+% every page, above the same thin rule as in the footer. The tests sit
+% inside the header, so \license may come after \usepackage.
+\fancyhead[L]{\mynotes@small\color{mnMuted}%
+  \ifmynotes@nodate\else Compiled on \today\ at \currenttime\fi}
+\fancyhead[R]{\mynotes@small\color{mnMuted}%
+  \ifx\mynotes@license\@empty\else Licensed under \mynotes@license\fi}
+\renewcommand{\headrulewidth}{.7pt}
 \ifmynotes@noemail
   \fancypagestyle{firstpage}{\fancyfoot[L]{}}
 \else
